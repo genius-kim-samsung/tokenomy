@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from decimal import Decimal, ROUND_DOWN
 from datetime import date, datetime, timedelta
 
 from tokenomy.domain import OFFICIAL_PROVIDERS, PROVIDERS
@@ -121,6 +122,11 @@ def _forecast_hero(fc) -> dict | None:
     elif fc.projected_remaining_usd is not None and fc.projected_remaining_usd < 0:
         base["level"] = "shortfall"
         base["shortfall_abs"] = round(-fc.projected_remaining_usd, 2)
+        if fc.bdays_remaining > 0:
+            # 전망과 같은 남은 영업일 기준. 표시 금액을 따라도 잔여를 넘지 않도록 절사한다.
+            base["days_left"] = fc.bdays_remaining
+            daily = Decimal(str(fc.remaining_usd)) / fc.bdays_remaining
+            base["daily_target"] = float(daily.quantize(Decimal("0.1"), rounding=ROUND_DOWN))
     else:
         base["level"] = "surplus"
         base["surplus"] = round(fc.projected_remaining_usd, 2)

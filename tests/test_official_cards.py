@@ -557,3 +557,15 @@ def test_empty_active_yields_no_cards():
     conn = _conn()
     _seed(conn, "claude", [_bucket()])
     assert official_cards(conn, {"tracked_providers": []}, NOW) == []
+
+
+def test_shortfall_daily_target_never_rounds_up():
+    h = _forecast_hero(_fc(remaining_usd=29.9, bdays_remaining=3,
+                            projected_remaining_usd=-0.1))
+    assert h["daily_target"] == 9.9
+    assert h["days_left"] == 3
+    tiny = _forecast_hero(_fc(remaining_usd=0.01, bdays_remaining=1,
+                               projected_remaining_usd=-9.99))
+    assert tiny["daily_target"] == 0
+    last = _forecast_hero(_fc(bdays_remaining=0, projected_remaining_usd=0))
+    assert "daily_target" not in last

@@ -46,6 +46,13 @@
     <p class="forecast-headline">이 속도면 월말 <strong>${{ '{:,.0f}'.format(forecast.surplus) }} 여유</strong></p>
   {% elif forecast.level == "shortfall" %}
     <p class="forecast-headline"><strong>{{ forecast.exhaust_date }} 소진 예상</strong> · 월말 ${{ '{:,.0f}'.format(forecast.shortfall_abs) }} 부족</p>
+    {% if forecast.days_left %}
+    <p>남은 {{ forecast.days_left }}영업일 동안
+      {% if forecast.daily_target %}하루 {{ forecast.daily_target|usd }} 이내를 목표로 해 보세요.
+      {% else %}하루에 쓸 수 있는 금액이 $0.1 미만입니다. 급하지 않은 작업은 다음 달로 미뤄 보세요.
+      {% endif %}
+      간단한 작업은 비용이 낮은 모델로 바꾸거나, 지원하는 경우 추론 강도(effort)를 한 단계 낮춰 보세요.</p>
+    {% endif %}
   {% elif forecast.level == "exhausted" %}
     <p class="forecast-headline">한도 소진됨</p>
   {% else %}
