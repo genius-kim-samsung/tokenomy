@@ -2363,3 +2363,28 @@ def test_sidebar_has_savers_nav(tmp_path, monkeypatch):
     client, _ = _client(tmp_path, monkeypatch)
     r = client.get("/")
     assert 'href="/savers"' in r.text
+
+
+def test_shortfall_guidance_only_when_needed(tmp_path, monkeypatch):
+    from tokenomy.official_parser import OfficialBucket
+
+    client, factory = _client(tmp_path, monkeypatch)
+    conn = factory()
+    for day, used, expected in [(17, 20.0, False), (18, 150.0, True), (19, 200.0, False)]:
+        stamp = f"2026-06-{day}T09:00:00+09:00"
+        insert_official_buckets(
+            conn, provider="claude", fetched_at=stamp, created_at=stamp,
+            buckets=[OfficialBucket(
+                bucket_key="monthly", raw_key="spend", bucket_kind="monthly_limit",
+                label="m", native_unit="usd", used_native=used, limit_native=200.0,
+                remaining_native=200 - used, used_usd=used, limit_usd=200.0,
+                remaining_usd=200 - used, utilization=used / 2, resets_at=None)],
+        )
+        conn.commit()
+        response = client.get("/")
+        assert response.status_code == 200
+        assert ('data-level="shortfall"' in response.text) == expected
+        assert ("추론 강도" in response.text) == expected
+        if expected:
+            assert "남은 7영업일" in response.text
+            assert "하루 $7.1" in response.text
